@@ -16,4 +16,26 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag isaru66-go-fiber-sample:$(date +%s)
+      run: docker build . --file Dockerfile --tag isaru66-go-fiber-sample:v0.0.1
+
+    # Run analyzers
+    - name: Run Microsoft Security DevOps
+      uses: microsoft/security-devops-action@latest
+      id: msdo      
+      env:
+        GDN_TRIVY_ACTION: 'image'
+        GDN_TRIVY_TARGET: 'isaru66-go-fiber-sample:v0.0.1'
+      with:
+        tools: 'trivy'
+    # Upload alerts to the Security tab - required for MSDO results to appear in the codeQL security alerts tab on GitHub (Requires GHAS)
+    - name: Upload alerts to Security tab
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.msdo.outputs.sarifFile }}
+
+    # Upload alerts file as a workflow artifact - required for MSDO results to appear in the codeQL security alerts tab on GitHub (Requires GHAS)
+    - name: Upload alerts file as a workflow artifact
+      uses: actions/upload-artifact@v4
+      with:  
+        name: alerts
+        path: ${{ steps.msdo.outputs.sarifFile }}        
